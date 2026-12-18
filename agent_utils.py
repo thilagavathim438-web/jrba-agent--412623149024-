@@ -5,16 +5,46 @@ import re
 
 
 def parse_tool_call(text):
-    """Read a tool call that a model wrote as text, for example:
-    Action: {"name": "get_order", "arguments": {"order_id": "KTS1004"}}
-    (it may be inside ```json fences).
-    Return (name, arguments), or None if the text has no JSON object."""
+    """Read a tool call from text and return (name, arguments)."""
+
     start = text.find("{")
-    end = text.find("}")
-    if start == -1 or end == -1:
+
+    if start == -1:
         return None
-    data = json.loads(text[start:end + 1])
-    return data["name"], data.get("arguments", {})
+
+    depth = 0
+    in_string = False
+    escape = False
+
+    for index in range(start, len(text)):
+        char = text[index]
+
+        if escape:
+            escape = False
+            continue
+
+        if char == "\\" and in_string:
+            escape = True
+            continue
+
+        if char == '"':
+            in_string = not in_string
+            continue
+
+        if not in_string:
+            if char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+
+                if depth == 0:
+                    try:
+                        data = json.loads(text[start:index + 1])
+                        return data["name"], data.get("arguments", {})
+                    except (json.JSONDecodeError, KeyError, TypeError):
+                        return None
+
+    return None
 
 
 def trim_history(messages, max_messages):
@@ -49,3 +79,4 @@ def redact_phone(text):
     """Hide 10-digit Indian mobile numbers (first digit 6-9) except the
     last 4 digits: 9876543210 -> XXXXXX3210."""
     return re.sub(r"\b[6-9]\d{9}\b", lambda m: "XXXXXX" + m.group(0)[-4:], text)
+
