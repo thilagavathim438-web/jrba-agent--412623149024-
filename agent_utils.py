@@ -48,10 +48,23 @@ def parse_tool_call(text):
 
 
 def trim_history(messages, max_messages):
-    """Keep the system message (always messages[0]) plus the newest
-    messages - max_messages in total."""
-    return messages[-max_messages:]
+    """Keep the system message and newest messages within the limit."""
 
+    if max_messages <= 0:
+        return []
+
+    if len(messages) <= max_messages:
+        return messages
+
+    system_message = messages[0]
+
+    if system_message.get("role") != "system":
+        return messages[-max_messages:]
+
+    if max_messages == 1:
+        return [system_message]
+
+    return [system_message] + messages[-(max_messages - 1):]
 
 def should_stop(step, max_steps, response):
     """True when the agent must stop: the response has no tool calls
