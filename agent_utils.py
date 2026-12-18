@@ -78,12 +78,15 @@ def should_stop(step, max_steps, response):
     return False
 
 def is_repeated_call(previous, current):
-    """True if current calls the same tool with the same arguments
-    as previous. previous may be None."""
+    """Return True if both tool name and arguments are identical."""
+
     if previous is None:
         return False
-    return previous["name"] == current["name"]
 
+    return (
+        previous["name"] == current["name"]
+        and previous.get("arguments", {}) == current.get("arguments", {})
+    )
 
 def estimate_tokens(text):
     """Rough token count used for cost limits:
@@ -95,4 +98,5 @@ def redact_phone(text):
     """Hide 10-digit Indian mobile numbers (first digit 6-9) except the
     last 4 digits: 9876543210 -> XXXXXX3210."""
     return re.sub(r"\b[6-9]\d{9}\b", lambda m: "XXXXXX" + m.group(0)[-4:], text)
+
 
